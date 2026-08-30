@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+training.db
+.env
+.git/
+.gitignore
+README.md
+backend-spec.md

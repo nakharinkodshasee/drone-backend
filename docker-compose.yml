@@ -1,0 +1,12 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./training.db:/app/training.db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
