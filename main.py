@@ -52,6 +52,24 @@ def _get_session_or_404(db: Session, session_id: int) -> models.TrainingSession:
     return session
 
 
+def _mistake_history(db: Session, session_id: int) -> list[dict]:
+    history = (
+        db.query(models.MistakeLog)
+        .filter(models.MistakeLog.session_id == session_id)
+        .order_by(models.MistakeLog.occurred_at)
+        .all()
+    )
+    return [
+        {
+            "piece_id": m.piece_id,
+            "group_id": m.group_id,
+            "expected_group": m.expected_group,
+            "reason": m.reason,
+        }
+        for m in history
+    ]
+
+
 @app.post("/sessions", response_model=SessionCreateResponse)
 def create_session(payload: SessionCreateRequest, db: Session = Depends(get_db)):
     session = models.TrainingSession(player_name=payload.player_name)
@@ -71,21 +89,7 @@ def report_mistake(
 ):
     session = _get_session_or_404(db, session_id)
 
-    history = (
-        db.query(models.MistakeLog)
-        .filter(models.MistakeLog.session_id == session_id)
-        .order_by(models.MistakeLog.occurred_at)
-        .all()
-    )
-    history_dicts = [
-        {
-            "piece_id": m.piece_id,
-            "group_id": m.group_id,
-            "expected_group": m.expected_group,
-            "reason": m.reason,
-        }
-        for m in history
-    ]
+    history_dicts = _mistake_history(db, session_id)
 
     mistake = models.MistakeLog(
         session_id=session_id,
@@ -150,7 +154,11 @@ def complete_session(
         payload.completion_time,
     )
 
-    feedback = ai.generate_feedback(score, payload.completion_time, payload.mistake_count)
+    feedback = ai.generate_feedback(
+        score,
+        payload.mistake_count,
+        _mistake_history(db, session_id),
+    )
     return CompleteResponse(score=score, feedback=feedback)
 
 
