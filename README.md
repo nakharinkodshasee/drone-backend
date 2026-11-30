@@ -54,6 +54,13 @@ Server จะรันที่ `http://localhost:8000` เปิดดู API d
 | POST   | /sessions/{id}/complete       | จบ session + คำนวณคะแนน + ขอสรุปจาก AI       |
 | GET    | /sessions                     | ดึงรายการ session ทั้งหมด                   |
 | GET    | /sessions/{id}                | ดึงรายละเอียด session พร้อม mistake logs     |
+| GET    | /tts?text=...                 | แปลงข้อความเป็นไฟล์เสียง wav                 |
+
+## เสียงพูด (TTS)
+
+`docker compose up -d --build` จะรันบริการเสียงในโฟลเดอร์ `tts/` ไปด้วย
+build ครั้งแรกต้องต่อเน็ตเพื่อโหลดแพ็กเกจและโมเดล FastThaiG2P (ประมาณ 325 MB)
+ถ้าบริการเสียงไม่ทำงาน `/tts` จะตอบ 503 ส่วน endpoint อื่นทำงานตามปกติ
 
 ## หมายเหตุ
 

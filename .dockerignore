@@ -7,3 +7,4 @@ training.db
 .gitignore
 README.md
 backend-spec.md
+tts/

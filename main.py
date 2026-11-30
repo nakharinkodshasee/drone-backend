@@ -1,13 +1,16 @@
 import logging
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException
+import httpx
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 from fastapi import Depends
 
 import ai
 import models
+from config import settings
 from database import Base, engine, get_db
 from schemas import (
     CompleteRequest,
@@ -27,6 +30,8 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("main")
+
+TTS_TIMEOUT_SECONDS = 20.0
 
 Base.metadata.create_all(bind=engine)
 
@@ -160,6 +165,28 @@ def complete_session(
         _mistake_history(db, session_id),
     )
     return CompleteResponse(score=score, feedback=feedback)
+
+
+@app.get("/tts")
+def text_to_speech(text: str = Query(..., max_length=600)):
+    """ส่งต่อไปบริการเสียง แล้วคืนไฟล์ wav ให้ Unity (ใช้พอร์ตเดียวกับ API)"""
+    try:
+        result = httpx.get(
+            f"{settings.tts_url}/tts",
+            params={"text": text},
+            timeout=TTS_TIMEOUT_SECONDS,
+            trust_env=False,
+        )
+    except httpx.HTTPError as error:
+        logger.warning("TTS service unreachable: %s", type(error).__name__)
+        raise HTTPException(status_code=503, detail="TTS service unavailable")
+
+    if result.status_code != 200:
+        logger.warning("TTS service returned %s", result.status_code)
+        status = 400 if result.status_code in (400, 422) else 503
+        raise HTTPException(status_code=status, detail="TTS failed")
+
+    return Response(result.content, media_type="audio/wav")
 
 
 @app.get("/sessions", response_model=list[SessionOut])

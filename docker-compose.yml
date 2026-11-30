@@ -6,7 +6,14 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      TTS_URL: http://tts:8001
     volumes:
       - ./training.db:/app/training.db
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # แปลงข้อความเป็นเสียง ไม่เปิดพอร์ตออกนอก docker ให้ backend เรียกอย่างเดียว
+  tts:
+    build: ./tts
+    restart: unless-stopped
