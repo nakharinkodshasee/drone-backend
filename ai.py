@@ -1,5 +1,6 @@
 import logging
 import re
+import unicodedata
 from collections import Counter
 from typing import Any, Callable, Optional
 
@@ -42,7 +43,7 @@ HINT_STYLE_FORBIDDEN = [
     # โมเดลชอบแต่งข้อมูลที่ระบบไม่ได้ให้ หรือถามกลับแทนที่จะบอก
     "ครั้งแรก", "ปกติ", "หลายชิ้น", "ใช่ไหม", "หรือเปล่า",
     "เพราะ", "ช่วยให้", "เหมือน", "อีกสักพัก", "อีกส่วน", "อีกหน่อย", "ชิ้นถัดไป", "ก่อนหน้าที่", "ให้แน่นอน", "อีกชิ้น", "อีกตัว", "ใจเย็นไปด้วย",
-    "ง่ายขึ้น", "วินาที", "นาที" "อยู่ใกล้",
+    "ง่ายขึ้น", "วินาที", "นาที", "อยู่ใกล้",
 ]
 
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -162,6 +163,30 @@ def _clean_text(text: str) -> str:
 def _contains_profanity(text: str) -> bool:
     compact = re.sub(r"\s+", "", text).lower()
     return any(word in compact for word in PROFANITY_WORDS)
+
+
+PLAYER_NAME_MAX_LEN = 30
+DEFAULT_PLAYER_NAME = "ผู้เล่น"
+
+
+def sanitize_player_name(raw: Optional[str]) -> str:
+    """ทำความสะอาดชื่อที่ผู้เล่นพิมพ์ ก่อนเก็บลงฐานข้อมูลและก่อนให้ AI/เสียงพูดอ่านออกมา
+    - ตัดอักขระควบคุม/ล่องหน อีโมจิ สัญลักษณ์ และเครื่องหมายคำพูด (ชื่อถูกใส่ในเครื่องหมายคำพูดในพรอมต์)
+    - ยุบช่องว่างซ้ำ ตัดหัวท้าย จำกัดไม่เกิน PLAYER_NAME_MAX_LEN ตัวอักษร
+    - ถ้าว่างเปล่าหรือมีคำหยาบ ให้ใช้ DEFAULT_PLAYER_NAME แทน
+    """
+    kept = []
+    for ch in (raw or "")[:200]:
+        category = unicodedata.category(ch)
+        if category[0] == "C" and ch not in "\t\n\r":
+            continue
+        if category in ("So", "Sk") or ch in "\"\u201c\u201d`\\":
+            continue
+        kept.append(ch)
+    name = re.sub(r"\s+", " ", "".join(kept)).strip()[:PLAYER_NAME_MAX_LEN].strip()
+    if not name or _contains_profanity(name):
+        return DEFAULT_PLAYER_NAME
+    return name
 
 
 Validator = Callable[[str], Optional[str]]
@@ -517,7 +542,7 @@ def generate_feedback(
     forbidden = [
         "เร็ว", "ช้า", "นาน", "อันสั้น", "เพียง", "เวลา", "นาที", "วินาที",
         "มาตรฐาน", "มั่นคง", "เพราะ", "ควบคุม", "เรื่อยๆ", "พื้นฐาน",
-        "ท่าน", "ผู้เรียน", "ให้แน่นอน" "สมดุล", "ล้ำลึก",
+        "ท่าน", "ผู้เรียน", "ให้แน่นอน", "สมดุล", "ล้ำลึก",
     ]
     if band == "low":
         forbidden += [

@@ -77,13 +77,14 @@ def _mistake_history(db: Session, session_id: int) -> list[dict]:
 
 @app.post("/sessions", response_model=SessionCreateResponse)
 def create_session(payload: SessionCreateRequest, db: Session = Depends(get_db)):
-    session = models.TrainingSession(player_name=payload.player_name)
+    player_name = ai.sanitize_player_name(payload.player_name)
+    session = models.TrainingSession(player_name=player_name)
     db.add(session)
     db.commit()
     db.refresh(session)
 
     logger.info("Session %s started for player %s", session.id, session.player_name)
-    message = ai.generate_welcome_message(payload.player_name)
+    message = ai.generate_welcome_message(player_name)
 
     return SessionCreateResponse(session_id=session.id, message=message)
 
