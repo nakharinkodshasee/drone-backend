@@ -1,48 +1,23 @@
 # VR Drone Assembly Training Backend
 
-Backend สำหรับแอป VR ฝึกประกอบโดรน (Unity/PICO) สร้างด้วย FastAPI + PostgreSQL
-ทำหน้าที่รับ event สำคัญจาก Unity แล้วเรียก LLM (Typhoon) ให้ตัดสินใจว่าจะพูดอะไรกับผู้เรียน
+Backend สำหรับแอป VR ฝึกประกอบโดรน (Unity/PICO) สร้างด้วย FastAPI + SQLite
+ทำหน้าที่รับ event สำคัญจาก Unity แล้วเรียก LLM (Typhoon บน Ollama) ให้ตัดสินใจว่าจะพูดอะไรกับผู้เรียน
 
-## Setup
+**รับช่วงดูแลโปรเจกต์ต่อ หรือติดตั้งเครื่องใหม่: อ่าน [HANDOVER.md](HANDOVER.md)**
 
-### 1. ติดตั้ง dependencies
+## Setup แบบย่อ
 
-```bash
-python -m venv venv
-venv\Scripts\activate       # Windows
-# source venv/bin/activate  # macOS/Linux
-pip install -r requirements.txt
+ต้องมี Docker Desktop และ Ollama
+
+```powershell
+ollama pull scb10x/typhoon2.5-qwen3-4b
+Copy-Item .env.example .env
+New-Item -ItemType File training.db   # ต้องสร้างก่อน ไม่งั้น Docker จะสร้างเป็นโฟลเดอร์
+docker compose up -d --build
 ```
 
-### 2. ตั้งค่า .env
-
-```bash
-copy .env.example .env      # Windows
-# cp .env.example .env      # macOS/Linux
-```
-
-แก้ค่า `LLM_API_KEY` ให้เป็น key จริงของ Typhoon API และแก้ `DATABASE_URL` ให้ตรงกับ
-PostgreSQL ของคุณ
-
-ตอน deploy จริงที่ต้องใช้ LLM on-premise (Ollama/vLLM) ให้สลับมาใช้บล็อกคอมเมนต์
-"production: on-premise" ใน `.env.example` แทน — ไม่ต้องแก้โค้ดใดๆ
-
-### 3. สร้างฐานข้อมูล
-
-สร้าง database เปล่าไว้ล่วงหน้าใน PostgreSQL ตามชื่อที่ระบุใน `DATABASE_URL`
-(ตาราง `training_sessions` และ `mistake_logs` จะถูกสร้างอัตโนมัติตอนรัน app ครั้งแรก)
-
-```sql
-CREATE DATABASE drone_training;
-```
-
-### 4. รัน server
-
-```bash
-uvicorn main:app --reload
-```
-
-Server จะรันที่ `http://localhost:8000` เปิดดู API docs ได้ที่ `http://localhost:8000/docs`
+เปิดดู API docs ได้ที่ `http://localhost:8000/docs`
+(ตาราง `training_sessions` และ `mistake_logs` สร้างอัตโนมัติตอนรันครั้งแรก)
 
 ## Endpoints
 
